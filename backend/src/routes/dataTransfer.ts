@@ -21,7 +21,7 @@ type Preview = {
 async function evaluate(tx: Prisma.TransactionClient, userId: number, data: TransferData) {
   const [storedDrinks, storedEntries] = await Promise.all([
     tx.drink.findMany({ where: { userId } }),
-    tx.entry.findMany({ where: { userId }, include: { drink: true } }),
+    tx.entry.findMany({ where: { userId }, include: { drink: { select: { exportId: true } } } }),
   ]);
   const drinks = new Map(storedDrinks.map((d) => [d.exportId.toLowerCase(), d]));
   const entries = new Map(storedEntries.map((e) => [e.exportId.toLowerCase(), e]));
@@ -62,7 +62,7 @@ router.get('/export', async (req, res) => {
   try {
     const data = await prisma.$transaction(async (tx) => {
       const drinks = await tx.drink.findMany({ where: { userId: req.userId! }, orderBy: { id: 'asc' } });
-      const entries = await tx.entry.findMany({ where: { userId: req.userId! }, include: { drink: true }, orderBy: { id: 'asc' } });
+      const entries = await tx.entry.findMany({ where: { userId: req.userId! }, include: { drink: { select: { exportId: true } } }, orderBy: { id: 'asc' } });
       return {
         drinks: drinks.map((d) => ({ exportId: d.exportId, name: d.name, volumeMl: d.volumeMl, alcoholPct: d.alcoholPct, createdAt: d.createdAt.toISOString() })),
         entries: entries.map((e) => ({ exportId: e.exportId, drinkExportId: e.drink.exportId, date: e.date.toISOString(), quantity: e.quantity, createdAt: e.createdAt.toISOString() })),
