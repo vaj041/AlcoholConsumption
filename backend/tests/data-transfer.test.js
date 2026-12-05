@@ -114,6 +114,10 @@ test('data transfer validates, isolates and atomically imports SpreadsheetML', a
     assert.equal(exportResponse.headers.get('cache-control'), 'no-store');
     const xml = Buffer.from(await exportResponse.arrayBuffer());
     const data = parseSpreadsheet(xml);
+    const misplacedRow = xml.toString().match(/<Row>.*?<\/Row>/)[0];
+    assert.throws(() => parseSpreadsheet(Buffer.from(xml.toString().replace(
+      '</Table></Worksheet>', `</Table>${misplacedRow}</Worksheet>`,
+    ))), /Row outside a worksheet table/);
     assert.equal(data.drinks[0].name, drink.name);
     assert.equal(data.entries[0].date, date.toISOString());
     assert.equal(data.drinks.length, 2);

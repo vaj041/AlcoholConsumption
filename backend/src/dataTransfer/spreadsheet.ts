@@ -71,6 +71,9 @@ export function parseSpreadsheet(buffer: Buffer): TransferData {
     }
     if (stack.length === 0 && (tag.uri !== NS || tag.local !== 'Workbook')) fail('Expected a SpreadsheetML workbook');
     if (cell && parent?.uri === NS && parent.local === 'Data') fail('Nested cell data is not supported');
+    if (tag.uri === NS && tag.local === 'Row' && (!sheet || parent?.uri !== NS || parent.local !== 'Table')) {
+      fail('Row outside a worksheet table is not supported');
+    }
     if (tag.uri === NS && tag.local === 'Worksheet' && parent?.uri === NS && parent.local === 'Workbook') {
       const name = attr(tag, 'Name');
       if (!name || !Object.prototype.hasOwnProperty.call(headers, name) || sheets.has(name as SheetName)) fail('Unknown or duplicate worksheet');
