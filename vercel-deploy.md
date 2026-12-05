@@ -69,24 +69,21 @@ nebo ochrana na urovni platformy.
 
 ## Bezpecnost databaze
 
-Build generuje Prisma Client, ale **nespousti migrace ani seed**. Preview muze
+Build generuje Prisma Client a pri produkcnim deploymentu spousti
+`prisma migrate deploy` po uspesnem buildu. Pri selhani migrace build skonci
+chybou. Preview ani lokalni build migrace nespousti. Preview muze
 pouzivat stejnou databazi jako produkce, pokud jsou tak nastavene Vercel
 environment variables; vytvareni, upravy a mazani v preview by pak menily
 produkcni data. Pro izolovane testovani nastavte samostatnou Preview databazi.
 
-Schema se pri zmene spravuje explicitne pred nasazenim, s overenim databazove
-URL a zalohou:
+Pro migrace se pouziva `DIRECT_DATABASE_URL`, pokud je nastavena; jinak
+`DATABASE_URL`. U Neon pooler adresy se pro migraci pouzije odpovidajici
+prima adresa. Pred nasazenim zkontrolujte cil databaze, zalohu a kompatibilitu
+migraci se stavajici verzi aplikace: migrace probiha pred prepnuti nasazeni
+a pripadny rollback aplikace automaticky nevraci databazove zmeny.
 
-```powershell
-Set-Location backend
-npx prisma migrate deploy
-```
-
-Migrace pro zmenu a obnovu hesla musi byt provedena pred nasazenim noveho
-backendu, jinak prihlasene API pozadavky nebudou fungovat. Pokud Preview a
-Production sdileji databazi, migrace pro Preview zmeni i produkcni databazi;
-nejprve overte cil a zalohu. Stavajici prihlasovaci tokeny zustanou platne,
-dokud jejich uzivatel nezmeni heslo nebo jim nevyprsi platnost.
+Stavajici prihlasovaci tokeny zustanou platne, dokud jejich uzivatel nezmeni
+heslo nebo jim nevyprsi platnost.
 
 Seed admina a vychoziho drinku `npm run ensure:admin` je samostatny prikaz,
 ktery zapisuje do databaze; nespoustejte ho automaticky nad existujici produkci.
@@ -112,7 +109,18 @@ Domenu `https://alcohol-consumption.vercel.app` zachovava projekt
 ## Lokalni vyvoj
 
 Backend pouziva pro lokalni vyvoj SQLite; setup take spousti lokalni migrace a
-seed:
+seed. Pri prvnim spusteni vytvori chybejici `backend/.env` ze souboru
+`.env.local.example`; existujici `.env` neprepise. Pokud je `DATABASE_URL`
+uz nastaveno v prostredi, novy `.env` nevytvari. Vytvorena konfigurace je
+pouze pro lokalni vyvoj; pri vytvoreni obsahuje nahodne generovany JWT secret
+a heslo administratora pro nove vytvoreny ucet. Heslo najdete v `backend/.env`;
+tento soubor nikomu nesdilejte. Pokud uz admin existuje, jeho heslo se nemeni
+a zustava puvodni, i kdyz se `.env` vytvori znovu. Starsi konfigurace se
+znamymi vychozimi udaji je treba rucne zabezpecit: zmenit heslo uctu v nastaveni
+a nahradit JWT secret novou nahodnou hodnotou (to odhlasi aktualni relace).
+Existujici konfigurace ani hesla se automaticky nemeni. Backend
+pro lokalni vyvoj nasloucha pouze na `127.0.0.1`. Kazdy worktree ma vlastni
+konfiguraci a lokalni databazi.
 
 ```powershell
 Set-Location backend

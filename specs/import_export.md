@@ -1,12 +1,12 @@
 # Export a import dat
 
-Stav: návrh. Sledování: [issue #22](https://github.com/vaj041/AlcoholConsumption/issues/22).
+Stav: implementováno; produkční nasazení a PostgreSQL vyžadují samostatné ověření. Sledování: [issue #22](https://github.com/vaj041/AlcoholConsumption/issues/22).
 
 ## Cíl a rozsah
 
 Uživatel může exportovat své nápoje a záznamy o konzumaci do souboru otevřitelného v Excelu a později je importovat zpět, včetně importu do jiného účtu nebo nové instalace. Opakovaný import stejného souboru nesmí vytvářet duplicity.
 
-Tento dokument je návrh; funkce zatím není implementovaná. Import existující data nepřepisuje ani nemaže. Export neobsahuje účet, heslo, tokeny, role, auditní záznamy ani překlady. Nastavení vzhledu, jazyka a výchozího nápoje se nyní ukládá v prohlížeči a do první verze nepatří. Statistiky a čistý alkohol se znovu vypočítají z importovaných dat.
+Import existující data nepřepisuje ani nemaže. Export neobsahuje účet, heslo, tokeny, role, auditní záznamy ani překlady. Nastavení vzhledu, jazyka a výchozího nápoje se nyní ukládá v prohlížeči a do první verze nepatří. Statistiky a čistý alkohol se znovu vypočítají z importovaných dat.
 
 ## Formát
 
@@ -28,8 +28,8 @@ Soubor obsahuje přesně tři listy s následujícími názvy. Import rozpoznáv
 | `Entries` | `exportId`, `drinkExportId`, `date`, `quantity`, `createdAt` | Všechny záznamy vlastníka; `drinkExportId` odkazuje na `Drinks.exportId`. |
 
 - `exportId` a `drinkExportId`: stabilní UUID zapsané jako text, nikoli databázová číselná ID.
-- `name`: text; zachovat Unicode, mezery a speciální znaky prostřednictvím správného XML escapingu.
-- `volumeMl`: kladné celé číslo; `alcoholPct`: konečné číslo v rozsahu 0–100; `quantity`: kladné celé číslo. Export použije v SpreadsheetML buňky typu `Number`; import hodnoty striktně validuje bez tichého zaokrouhlování nebo `parseInt` nad neplatným vstupem.
+- `name`: text; zachovat Unicode, mezery a speciální znaky prostřednictvím správného XML escapingu. Kvůli starším datům je přípustný i prázdný název. Pokud libovolný název obsahuje znak nepřípustný v XML, export doplní metadata `nameEncoding = escaped-utf16-v1` a v názvech celého souboru zapíše nepřípustné UTF-16 jednotky jako `\uXXXX` a zpětná lomítka jako `\\`. Import toto kódování ověří a beze změny dekóduje; bez uvedeného metadata se názvy nikdy nedekódují.
+- `volumeMl` a `quantity`: 32bitové celé číslo; `alcoholPct`: konečné číslo. Formát přijímá i dříve uložené hodnoty mimo běžný rozsah, aby bylo možné je zálohovat a obnovit beze změny. Nové a upravené nápoje vyžadují neprázdný název, kladný celý objem a procento od 0 do 100; nové a upravené množství musí být kladné celé. Export použije v SpreadsheetML buňky typu `Number`; import hodnoty striktně validuje bez tichého zaokrouhlování nebo `parseInt` nad neplatným vstupem.
 - `date` a `createdAt`: UTC okamžik v textovém ISO 8601 formátu s milisekundami a `Z`, např. `2026-01-02T12:30:00.000Z`. Text zamezuje změně časového pásma a automatickému převodu Excelu. `date` se nevypočítává z lokálního dne a `createdAt` se při importu zachová.
 - V1 nepoužívá XML vzorce ani makra. Export zapisuje názvy jako textové buňky, nikoli vzorce, i když začínají `=`, `+`, `-` nebo `@`; import vzorce a buňky s chybou odmítne. Ochrana nesmí změnit obsah názvu.
 - Neznámá verze, chybějící či duplicitní list/hlavička, neznámý list, duplicitní metadata nebo chybějící povinná hodnota znamenají chybu importu. Prázdné datové listy s hlavičkami jsou přípustné. V1 odmítá i neznámé sloupce, aby neignorovala potenciálně důležitá data.
@@ -83,12 +83,14 @@ Opakovaný import již importovaného souboru tedy nevytvoří žádné další 
 
 ## API a bezpečnost
 
-- Nový autentizovaný backendový resource, například `GET /data-export` pro stažení, `POST /data-import/preview` pro náhled a `POST /data-import` pro potvrzení. Import používá přiložený soubor; náhled vrátí krátkodobý serverem podepsaný token svázaný s uživatelem, hashem skutečného obsahu a výsledkem náhledu. Potvrzení ověří podpis, expiraci a znovu vypočtený hash i aktuální rozdíly. Nepovažovat klientem dodaný hash za důkaz obsahu.
+- Autentizovaný backendový resource `GET /data/export` pro stažení, `POST /data/import/preview` pro náhled a `POST /data/import` pro potvrzení. Import přijímá přímo obsah souboru s `Content-Type: application/xml`; potvrzení předává token v hlavičce `X-Import-Preview`. Náhled vrátí krátkodobý serverem podepsaný token svázaný s uživatelem, hashem skutečného obsahu a výsledkem náhledu. Potvrzení ověří podpis, expiraci a znovu vypočtený hash i aktuální rozdíly. Nepovažovat klientem dodaný hash za důkaz obsahu.
 - Pro export použít `Content-Type: application/xml; charset=utf-8`, `Content-Disposition: attachment` a `Cache-Control: no-store`. Export/import vyžaduje JWT a vždy filtruje podle `req.userId`.
 - Validovat strukturu XML, typy a hodnoty pomocí Zod; nepřebírat ze souboru `userId`, číselná ID, role ani cizí vlastnictví. Chyby vracet ve stávajícím tvaru `{ error: string }`, případně s bezpečnými detaily řádků.
 - Zakázat DTD, externí entity a externí přístupy; chránit parser před XML entity expansion a příliš hlubokým či rozsáhlým dokumentem. Odmítnout vzorce, nepodporované typy buněk a neplatné XML. Nikdy neprovádět obsah souboru.
 - Nastavit a v UI uvést limit souboru **4 MB** a maximálně **10 000 datových řádků celkem**, hlídat limit už při uploadu i parsování. Ověřit limit nasazení na Vercelu včetně režie požadavku; při překročení vrátit srozumitelnou chybu bez částečného zápisu. Export překračující tyto limity nesmí být prezentován jako zpětně importovatelná záloha: oznámit překročení a nenabídnout neúplný soubor.
 - Nelogovat obsah souboru, názvy nápojů ani osobní data; chybové a auditní zprávy obsahují pouze bezpečné počty a stav. Žádné trvalé ukládání nahraných souborů.
+
+Import odesílá XML přímo v těle požadavku bez multipart nebo base64 režie. [Dokumentovaný výchozí limit Vercel Functions](https://vercel.com/docs/functions/limitations#request-body-size) je 4,5 MB, tedy vyšší než aplikační limit 4 MiB; skutečné nasazení a průchod souboru na této hranici je nutné ještě ověřit.
 
 ## Akceptační scénáře
 
@@ -98,3 +100,5 @@ Opakovaný import již importovaného souboru tedy nevytvoří žádné další 
 - Neplatný soubor, duplicitní UUID v listu, chybějící vazba, vzorec, chybná hodnota, neznámá verze či překročení limitu nevytvoří žádné řádky. Otestovat i rollback při databázové chybě.
 - Ověřit izolaci dvou účtů, souběžný import, prázdná data, mazání a následné obnovení, escapované znaky a text začínající znakem vzorce.
 - Otestovat migrace a round-trip na PostgreSQL i SQLite a snapshot při souběžné změně dat. Ověřit export/import přes skutečné nasazení včetně upload limitu a alespoň jednu podporovanou verzi desktopového Excelu; doložit použitou verzi.
+
+Lokálně ověřen round-trip v desktopovém Microsoft Excel 16.0.19127.20936 (build 19127), včetně Unicode, názvu začínajícího `=` a časových údajů. SQLite migrace i import jsou pokryty integračním testem `npm run test:data-transfer` v `backend/`; PostgreSQL a skutečné nasazení zatím ověřeny nebyly.

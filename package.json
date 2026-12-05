@@ -2,6 +2,6 @@
   "name": "alcohol-consumption",
   "private": true,
   "scripts": {
-    "build:vercel": "npm --prefix backend run prisma:generate && npm --prefix frontend run build"
+    "build:vercel": "npm --prefix backend run prisma:generate && npm --prefix frontend run build && node scripts/migrate-vercel.cjs"
   }
 }

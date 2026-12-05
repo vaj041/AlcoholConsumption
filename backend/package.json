@@ -11,13 +11,14 @@
     "prisma:generate": "prisma generate --schema prisma/schema.prisma",
     "prisma:generate:local": "prisma generate --schema prisma/sqlite/schema.prisma",
     "prisma:migrate:local": "prisma migrate deploy --schema prisma/sqlite/schema.prisma",
-    "setup:local": "npm run prisma:generate:local && npm run prisma:migrate:local && npm run ensure:admin",
+    "setup:local": "node scripts/setup-local-env.js && npm run prisma:generate:local && npm run prisma:migrate:local && npm run ensure:admin",
     "prisma:studio": "prisma studio",
     "prisma:studio:local": "prisma studio --schema prisma/sqlite/schema.prisma",
     "seed:translations": "ts-node src/scripts/seedTranslations.ts",
     "ensure:admin": "ts-node src/scripts/ensureAdmin.ts",
     "test:smoke": "node test-api.js",
-    "test:password": "npm run prisma:generate:local && npm run build && node --test tests/password.test.js"
+    "test:password": "npm run prisma:generate:local && npm run build && node --test tests/password.test.js",
+    "test:data-transfer": "npm run prisma:generate:local && npm run build && node --test tests/data-transfer.test.js"
   },
   "keywords": [],
   "author": "",
@@ -42,6 +43,7 @@
     "express": "^5.2.1",
     "express-rate-limit": "^8.2.1",
     "jsonwebtoken": "^9.0.3",
+    "saxes": "^6.0.0",
     "zod": "^4.3.6"
   }
 }

@@ -40,6 +40,7 @@ model AuditLog {
 
 model Drink {
   id         Int      @id @default(autoincrement())
+  exportId   String   @default(dbgenerated("gen_random_uuid()::text"))
   name       String
   volumeMl   Int
   alcoholPct Float
@@ -47,10 +48,13 @@ model Drink {
   createdAt  DateTime @default(now())
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   entries    Entry[]
+
+  @@unique([userId, exportId])
 }
 
 model Entry {
   id        Int      @id @default(autoincrement())
+  exportId  String   @default(dbgenerated("gen_random_uuid()::text"))
   date      DateTime
   quantity  Int
   drinkId   Int
@@ -58,6 +62,8 @@ model Entry {
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   drink     Drink    @relation(fields: [drinkId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, exportId])
 }
 
 model TranslationTerm {

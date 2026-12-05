@@ -9,12 +9,13 @@ import drinksRoutes from './routes/drinks';
 import entriesRoutes from './routes/entries';
 import statsRoutes from './routes/stats';
 import translationsRoutes from './routes/translations';
+import dataTransferRoutes from './routes/dataTransfer';
 
 // Load environment variables
 dotenv.config();
 
 const app = express();
-const PORT = process.env.PORT || 3001;
+const PORT = Number(process.env.PORT || 3001);
 
 if (process.env.NODE_ENV === 'production') {
   app.set('trust proxy', 1);
@@ -39,6 +40,7 @@ app.use('/drinks', drinksRoutes);
 app.use('/entries', entriesRoutes);
 app.use('/stats', statsRoutes);
 app.use('/translations', translationsRoutes);
+app.use('/data', dataTransferRoutes);
 
 // Keep the /api-prefixed routes available when Vercel forwards the original path.
 app.use('/api/auth', authRoutes);
@@ -46,11 +48,13 @@ app.use('/api/drinks', drinksRoutes);
 app.use('/api/entries', entriesRoutes);
 app.use('/api/stats', statsRoutes);
 app.use('/api/translations', translationsRoutes);
+app.use('/api/data', dataTransferRoutes);
 
 // Vercel consumes the exported app as a serverless handler. Local development
 // keeps the port listener so `npm run dev` behaves as before.
 if (process.env.NODE_ENV !== 'production') {
-  app.listen(PORT, () => {
+  if (!Number.isInteger(PORT) || PORT < 0 || PORT > 65535) throw new Error('Invalid PORT');
+  app.listen(PORT, '127.0.0.1', () => {
     console.log(`🚀 Server running on http://localhost:${PORT}`);
   });
 }
