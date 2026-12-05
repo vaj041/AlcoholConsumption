@@ -8,8 +8,34 @@ const translate = (code: string, fallback: string, params?: TranslationParams) =
 };
 
 export const tr = {
+  dataTransfer: {
+    title: () => translate('dataTransfer.title', 'Import and export data'),
+    privacy: () => translate('dataTransfer.privacy', 'The file contains sensitive personal data. Store it securely.'),
+    instructions: () => translate('dataTransfer.instructions', 'Use Excel XML Spreadsheet 2003 (.xml). Keep worksheet names, headers and identifiers unchanged; adding rows or changing identifiers is not supported.'),
+    limits: () => translate('dataTransfer.limits', 'Maximum file size: 4 MB; maximum 10,000 data rows.'),
+    export: () => translate('dataTransfer.export', 'Export data'),
+    selectFile: () => translate('dataTransfer.selectFile', 'Select a file to import'),
+    preview: () => translate('dataTransfer.preview', 'Preview import'),
+    confirm: () => translate('dataTransfer.confirm', 'Confirm import'),
+    failed: () => translate('dataTransfer.failed', 'Data transfer failed.'),
+    tooLarge: () => translate('dataTransfer.tooLarge', 'The file exceeds the 4 MB limit.'),
+    tooManyRows: () => translate('dataTransfer.tooManyRows', 'The file exceeds the 10,000 row limit.'),
+    formula: () => translate('dataTransfer.formula', 'Formulas are not allowed.'),
+    duplicate: () => translate('dataTransfer.duplicate', 'Duplicate identifier.'),
+    missingDrink: () => translate('dataTransfer.missingDrink', 'The referenced drink is missing.'),
+    missingValue: () => translate('dataTransfer.missingValue', 'A required value is missing.'),
+    invalidFile: () => translate('dataTransfer.invalidFile', 'The file contains invalid or unsupported data.'),
+    atRow: (sheet: string, row: string, message: string) => translate('dataTransfer.atRow', '{{sheet}}, row {{row}}: {{message}}', { sheet, row, message }),
+    changed: () => translate('dataTransfer.changed', 'Data changed since the preview. Review the updated preview and confirm again.'),
+    drinkCounts: (created: number, skipped: number) => translate('dataTransfer.drinkCounts', 'Drinks: {{created}} new, {{skipped}} skipped', { created, skipped }),
+    entryCounts: (created: number, skipped: number) => translate('dataTransfer.entryCounts', 'Entries: {{created}} new, {{skipped}} skipped', { created, skipped }),
+    conflicts: (count: number) => translate('dataTransfer.conflicts', 'Conflicting existing items: {{count}} (not overwritten)', { count }),
+    completed: (drinks: number, skippedDrinks: number, entries: number, skippedEntries: number) =>
+      translate('dataTransfer.completed', 'Import complete: {{drinks}} drinks and {{entries}} entries created; {{skippedDrinks}} drinks and {{skippedEntries}} entries skipped.', { drinks, skippedDrinks, entries, skippedEntries }),
+  },
   common: {
     loading: () => translate('common.loading', 'Loading...'),
+    quantityWhole: () => translate('common.quantityWhole', 'Quantity must be a whole number between 1 and 2,147,483,647.'),
     cancel: () => translate('common.cancel', 'Cancel'),
     save: () => translate('common.save', 'Save'),
     close: () => translate('common.close', 'Close'),
@@ -107,6 +133,7 @@ export const tr = {
     to: () => translate('stats.to', 'To'),
     load: () => translate('stats.load', 'Load Statistics'),
     errorLoad: () => translate('stats.errorLoad', 'Failed to load statistics'),
+    outOfRange: () => translate('stats.outOfRange', 'Statistics cannot be calculated because an entry contains an extreme value. Correct or remove the affected data.'),
     totalPureAlcohol: () => translate('stats.totalPureAlcohol', 'Total Pure Alcohol'),
     totalEntries: () => translate('stats.totalEntries', 'Total Entries'),
     drinksConsumed: () => translate('stats.drinksConsumed', 'drinks consumed'),

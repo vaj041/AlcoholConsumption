@@ -45,7 +45,7 @@ export const authenticate = async (
   try {
     const secret = process.env.JWT_SECRET || 'your-secret-key';
     const payload = jwt.verify(token, secret);
-    if (typeof payload === 'string' || typeof payload.userId !== 'number' ||
+    if (typeof payload === 'string' || payload.purpose !== undefined || typeof payload.userId !== 'number' ||
         !Number.isSafeInteger(payload.userId) || payload.userId <= 0 ||
         (payload.tokenVersion !== undefined &&
           (typeof payload.tokenVersion !== 'number' || !Number.isSafeInteger(payload.tokenVersion) || payload.tokenVersion < 0))) {

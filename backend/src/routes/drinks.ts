@@ -1,8 +1,18 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../prisma/client';
 import { authenticate } from '../middleware/auth';
+import { z } from 'zod';
 
 const router = Router();
+const numeric = z.union([
+  z.number(),
+  z.string().regex(/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/).transform(Number),
+]);
+const drinkSchema = z.object({
+  name: z.string().min(1),
+  volumeMl: numeric.pipe(z.number().int().positive().max(2147483647)),
+  alcoholPct: numeric.pipe(z.number().finite().min(0).max(100)),
+});
 
 // All routes are protected
 router.use(authenticate);
@@ -25,18 +35,15 @@ router.get('/', async (req: Request, res: Response): Promise<void> => {
 // Create a new drink
 router.post('/', async (req: Request, res: Response): Promise<void> => {
   try {
-    const { name, volumeMl, alcoholPct } = req.body;
-
-    if (!name || !volumeMl || alcoholPct === undefined) {
-      res.status(400).json({ error: 'Name, volumeMl, and alcoholPct are required' });
+    const parsed = drinkSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid drink data' });
       return;
     }
 
     const drink = await prisma.drink.create({
       data: {
-        name,
-        volumeMl: parseInt(volumeMl),
-        alcoholPct: parseFloat(alcoholPct),
+        ...parsed.data,
         userId: req.userId!,
       },
     });
@@ -52,7 +59,11 @@ router.post('/', async (req: Request, res: Response): Promise<void> => {
 router.put('/:id', async (req: Request, res: Response): Promise<void> => {
   try {
     const { id } = req.params;
-    const { name, volumeMl, alcoholPct } = req.body;
+    const parsed = drinkSchema.partial().safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid drink data' });
+      return;
+    }
 
     // Check if drink belongs to user
     const existingDrink = await prisma.drink.findFirst({
@@ -69,11 +80,7 @@ router.put('/:id', async (req: Request, res: Response): Promise<void> => {
 
     const drink = await prisma.drink.update({
       where: { id: parseInt(id as string) },
-      data: {
-        name,
-        volumeMl: volumeMl ? parseInt(volumeMl) : undefined,
-        alcoholPct: alcoholPct !== undefined ? parseFloat(alcoholPct) : undefined,
-      },
+      data: parsed.data,
     });
 
     res.json(drink);

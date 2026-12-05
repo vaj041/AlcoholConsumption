@@ -138,7 +138,7 @@ export default function Dashboard() {
               </div>
             )}
 
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
               <div className="form-control">
                 <label className="label">
                   <span className="label-text">{tr.dashboard.drink()}</span>
@@ -173,11 +173,13 @@ export default function Dashboard() {
                 </label>
                 <input
                   type="number"
-                  step="0.1"
+                  step="1"
+                  min="1"
                   {...register('quantity', {
                     required: tr.dashboard.quantityRequired(),
-                    min: { value: 0.1, message: tr.dashboard.quantityMin() },
-                    max: { value: 100, message: tr.dashboard.quantityMax() }
+                    min: { value: 1, message: tr.common.quantityWhole() },
+                    max: { value: 100, message: tr.dashboard.quantityMax() },
+                    validate: (value) => /^\d+$/.test(String(value)) || tr.common.quantityWhole(),
                   })}
                   className="input input-bordered w-full"
                   placeholder="1"

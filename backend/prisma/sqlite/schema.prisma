@@ -39,6 +39,7 @@ model AuditLog {
 
 model Drink {
   id         Int      @id @default(autoincrement())
+  exportId   String   @default(dbgenerated("lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-' || substr('89ab', abs(random() % 4) + 1, 1) || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6)))"))
   name       String
   volumeMl   Int
   alcoholPct Float
@@ -46,10 +47,13 @@ model Drink {
   createdAt  DateTime @default(now())
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   entries    Entry[]
+
+  @@unique([userId, exportId])
 }
 
 model Entry {
   id        Int      @id @default(autoincrement())
+  exportId  String   @default(dbgenerated("lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-' || substr('89ab', abs(random() % 4) + 1, 1) || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6)))"))
   date      DateTime
   quantity  Int
   drinkId   Int
@@ -57,6 +61,8 @@ model Entry {
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   drink     Drink    @relation(fields: [drinkId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, exportId])
 }
 
 model TranslationTerm {

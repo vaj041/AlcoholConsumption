@@ -24,6 +24,7 @@ async function main(): Promise<void> {
     });
 
     console.log(`Default admin already exists: ${adminUser.email}`);
+    console.log('The existing account password was not changed.');
   } else {
     const password = await bcrypt.hash(defaultAdminPassword, 10);
 

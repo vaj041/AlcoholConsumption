@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import Button from '../components/Button';
 import PasswordFields, { type PasswordFieldsValues } from '../components/PasswordFields';
+import DataTransfer from '../components/DataTransfer';
 import { authService } from '../services/authService';
 import { useAuthStore } from '../store/authStore';
 import { useDrinksStore } from '../store/drinksStore';
@@ -64,6 +65,7 @@ export default function Settings() {
       <h1 className="text-3xl font-bold mb-6">{tr.settings.title()}</h1>
 
       <div className="grid gap-6">
+        <DataTransfer />
         <div className="card bg-base-100 shadow-xl">
           <div className="card-body">
             <h2 className="card-title">{tr.auth.changePassword()}</h2>

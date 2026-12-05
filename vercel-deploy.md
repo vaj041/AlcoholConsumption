@@ -112,7 +112,18 @@ Domenu `https://alcohol-consumption.vercel.app` zachovava projekt
 ## Lokalni vyvoj
 
 Backend pouziva pro lokalni vyvoj SQLite; setup take spousti lokalni migrace a
-seed:
+seed. Pri prvnim spusteni vytvori chybejici `backend/.env` ze souboru
+`.env.local.example`; existujici `.env` neprepise. Pokud je `DATABASE_URL`
+uz nastaveno v prostredi, novy `.env` nevytvari. Vytvorena konfigurace je
+pouze pro lokalni vyvoj; pri vytvoreni obsahuje nahodne generovany JWT secret
+a heslo administratora pro nove vytvoreny ucet. Heslo najdete v `backend/.env`;
+tento soubor nikomu nesdilejte. Pokud uz admin existuje, jeho heslo se nemeni
+a zustava puvodni, i kdyz se `.env` vytvori znovu. Starsi konfigurace se
+znamymi vychozimi udaji je treba rucne zabezpecit: zmenit heslo uctu v nastaveni
+a nahradit JWT secret novou nahodnou hodnotou (to odhlasi aktualni relace).
+Existujici konfigurace ani hesla se automaticky nemeni. Backend
+pro lokalni vyvoj nasloucha pouze na `127.0.0.1`. Kazdy worktree ma vlastni
+konfiguraci a lokalni databazi.
 
 ```powershell
 Set-Location backend

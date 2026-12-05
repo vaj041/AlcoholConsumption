@@ -11,6 +11,12 @@ router.use(authenticate);
 const calculatePureAlcohol = (volumeMl: number, alcoholPct: number): number => {
   return volumeMl * (alcoholPct / 100) * 0.789;
 };
+class StatsOutOfRange extends Error {}
+const roundStatistic = (value: number): number => {
+  const rounded = Math.round(value * 100) / 100;
+  if (!Number.isFinite(rounded)) throw new StatsOutOfRange();
+  return rounded;
+};
 
 // Get statistics for a date range
 router.get('/', async (req: Request, res: Response): Promise<void> => {
@@ -65,18 +71,22 @@ router.get('/', async (req: Request, res: Response): Promise<void> => {
         to: to as string,
       },
       total: {
-        pureAlcoholGrams: Math.round(totalPureAlcoholGrams * 100) / 100,
-        pureAlcoholMl: Math.round(totalPureAlcoholMl * 100) / 100,
+        pureAlcoholGrams: roundStatistic(totalPureAlcoholGrams),
+        pureAlcoholMl: roundStatistic(totalPureAlcoholMl),
         entries: entries.length,
         drinksConsumed: totalDrinks,
       },
       daily: Object.values(dailyStats).map((day) => ({
         ...day,
-        grams: Math.round(day.grams * 100) / 100,
-        ml: Math.round(day.ml * 100) / 100,
+        grams: roundStatistic(day.grams),
+        ml: roundStatistic(day.ml),
       })),
     });
   } catch (error) {
+    if (error instanceof StatsOutOfRange) {
+      res.status(422).json({ error: 'STATS_OUT_OF_RANGE' });
+      return;
+    }
     console.error('Get stats error:', error);
     res.status(500).json({ error: 'Internal server error' });
   }

@@ -1,8 +1,13 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../prisma/client';
 import { authenticate } from '../middleware/auth';
+import { z } from 'zod';
 
 const router = Router();
+const quantitySchema = z.union([
+  z.number(),
+  z.string().regex(/^\d+$/).transform(Number),
+]).pipe(z.number().int().positive().max(2147483647));
 
 // All routes are protected
 router.use(authenticate);
@@ -50,6 +55,11 @@ router.post('/', async (req: Request, res: Response): Promise<void> => {
       res.status(400).json({ error: 'Date, quantity, and drinkId are required' });
       return;
     }
+    const parsedQuantity = quantitySchema.safeParse(quantity);
+    if (!parsedQuantity.success) {
+      res.status(400).json({ error: 'Quantity must be a positive whole number' });
+      return;
+    }
 
     // Verify drink belongs to user
     const drink = await prisma.drink.findFirst({
@@ -67,7 +77,7 @@ router.post('/', async (req: Request, res: Response): Promise<void> => {
     const entry = await prisma.entry.create({
       data: {
         date: new Date(date),
-        quantity: parseInt(quantity),
+        quantity: parsedQuantity.data,
         drinkId: parseInt(drinkId),
         userId: req.userId!,
       },
@@ -88,6 +98,11 @@ router.put('/:id', async (req: Request, res: Response): Promise<void> => {
   try {
     const { id } = req.params;
     const { date, quantity } = req.body;
+    const parsedQuantity = quantity === undefined ? undefined : quantitySchema.safeParse(quantity);
+    if (parsedQuantity && !parsedQuantity.success) {
+      res.status(400).json({ error: 'Quantity must be a positive whole number' });
+      return;
+    }
 
     // Check if entry belongs to user
     const existingEntry = await prisma.entry.findFirst({
@@ -104,7 +119,7 @@ router.put('/:id', async (req: Request, res: Response): Promise<void> => {
 
     const updateData: any = {};
     if (date) updateData.date = new Date(date);
-    if (quantity !== undefined) updateData.quantity = parseFloat(quantity);
+    if (parsedQuantity?.success) updateData.quantity = parsedQuantity.data;
 
     const entry = await prisma.entry.update({
       where: { id: parseInt(id as string) },
