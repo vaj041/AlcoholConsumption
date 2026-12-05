@@ -8,6 +8,31 @@ const os = require('node:os');
 const path = require('node:path');
 const jwt = require('jsonwebtoken');
 
+test('SQLite upgrades a database that already applied the original export migration', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'alcohol-transfer-upgrade-'));
+  try {
+    const source = path.join(__dirname, '..', 'prisma', 'sqlite', 'migrations');
+    const migrations = path.join(dir, 'migrations');
+    const newMigrations = ['20261128095900_capture_export_sequences', '20261205130000_export_id_defaults'];
+    fs.mkdirSync(migrations);
+    for (const name of fs.readdirSync(source)) {
+      if (!newMigrations.includes(name)) fs.cpSync(path.join(source, name), path.join(migrations, name), { recursive: true });
+    }
+    const schema = path.join(dir, 'schema.prisma');
+    fs.copyFileSync(path.join(__dirname, '..', 'prisma', 'sqlite', 'schema.prisma'), schema);
+    const env = { ...process.env, DATABASE_URL: `file:${path.join(dir, 'test.db').replace(/\\/g, '/')}` };
+    const migrate = () => execFileSync(process.execPath, [path.join('node_modules', 'prisma', 'build', 'index.js'),
+      'migrate', 'deploy', '--schema', schema], { cwd: path.join(__dirname, '..'), env, encoding: 'utf8' });
+    migrate();
+    for (const name of newMigrations) fs.cpSync(path.join(source, name), path.join(migrations, name), { recursive: true });
+    const output = migrate();
+    assert.match(output, /20261128095900_capture_export_sequences/);
+    assert.match(output, /20261205130000_export_id_defaults/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('data transfer validates, isolates and atomically imports SpreadsheetML', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'alcohol-transfer-'));
   const dbPath = path.join(dir, 'test.db');
@@ -19,7 +44,7 @@ test('data transfer validates, isolates and atomically imports SpreadsheetML', a
   try {
     const originalMigrations = path.join(__dirname, '..', 'prisma', 'sqlite', 'migrations');
     const stagedMigrations = path.join(dir, 'migrations');
-    const newMigrations = ['20261128100000_export_ids', '20261205130000_export_id_defaults'];
+    const newMigrations = ['20261128095900_capture_export_sequences', '20261128100000_export_ids', '20261205130000_export_id_defaults'];
     fs.mkdirSync(stagedMigrations);
     for (const name of fs.readdirSync(originalMigrations)) {
       if (!newMigrations.includes(name)) fs.cpSync(path.join(originalMigrations, name), path.join(stagedMigrations, name), { recursive: true });
@@ -33,6 +58,10 @@ test('data transfer validates, isolates and atomically imports SpreadsheetML', a
     await prisma.$executeRawUnsafe(`INSERT INTO "User" ("id", "email", "password") VALUES (100, 'migration@example.test', 'x')`);
     await prisma.$executeRawUnsafe(`INSERT INTO "Drink" ("id", "name", "volumeMl", "alcoholPct", "userId") VALUES (100, 'Before migration', 500, 5, 100), (101, 'Another', 500, 5, 100)`);
     await prisma.$executeRawUnsafe(`INSERT INTO "Entry" ("id", "date", "quantity", "drinkId", "userId") VALUES (100, '2026-01-02T12:30:00.000Z', 1, 100, 100)`);
+    await prisma.$executeRawUnsafe(`INSERT INTO "Drink" ("id", "name", "volumeMl", "alcoholPct", "userId") VALUES (110, 'Deleted', 500, 5, 100)`);
+    await prisma.$executeRawUnsafe(`INSERT INTO "Entry" ("id", "date", "quantity", "drinkId", "userId") VALUES (110, '2026-01-02T12:30:00.000Z', 1, 110, 100)`);
+    await prisma.$executeRawUnsafe(`DELETE FROM "Entry" WHERE "id" = 110`);
+    await prisma.$executeRawUnsafe(`DELETE FROM "Drink" WHERE "id" = 110`);
     await prisma.$disconnect();
     for (const name of newMigrations) {
       fs.cpSync(path.join(originalMigrations, name), path.join(stagedMigrations, name), { recursive: true });
@@ -44,6 +73,8 @@ test('data transfer validates, isolates and atomically imports SpreadsheetML', a
     assert.notEqual(migratedDrinks[0].exportId, migratedDrinks[1].exportId);
     assert.match(migratedEntry.exportId, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     assert.equal(migratedEntry.drinkId, migratedDrinks[0].id);
+    const sequences = await prisma.$queryRawUnsafe(`SELECT name, seq FROM sqlite_sequence WHERE name IN ('Drink', 'Entry') ORDER BY name`);
+    assert.deepEqual(sequences.map(({ name, seq }) => [name, Number(seq)]), [['Drink', 110], ['Entry', 110]]);
     await prisma.$executeRawUnsafe(`INSERT INTO "Drink" ("id", "name", "volumeMl", "alcoholPct", "userId") VALUES (102, 'Old client', 500, 5, 100)`);
     await prisma.$executeRawUnsafe(`INSERT INTO "Entry" ("id", "date", "quantity", "drinkId", "userId") VALUES (102, '2026-01-02T12:30:00.000Z', 1, 102, 100)`);
     assert.match((await prisma.drink.findUnique({ where: { id: 102 } })).exportId, /^[0-9a-f-]{36}$/);
@@ -174,7 +205,7 @@ test('data transfer validates, isolates and atomically imports SpreadsheetML', a
       assert.equal((await jsonRequest('PUT', `/drinks/${legacyDrink.id}`, bad)).status, 400);
     }
     assert.equal((await jsonRequest('POST', '/drinks', { name: 'Valid', volumeMl: '500', alcoholPct: '4.5' })).status, 201);
-    const controlName = 'Legacy\u0001 and literal \\u0001';
+    const controlName = 'Legacy\u0001 and literal \\u0001 and C:\\test';
     const controlResponse = await jsonRequest('POST', '/drinks', { name: controlName, volumeMl: 500, alcoholPct: 5 });
     assert.equal(controlResponse.status, 201);
     const controlDrink = await controlResponse.json();

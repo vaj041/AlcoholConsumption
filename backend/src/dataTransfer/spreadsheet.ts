@@ -213,9 +213,16 @@ function encodeName(value: string): string {
     (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, '0')}`);
 }
 function decodeName(value: string, row: number): string {
-  if (/\\(?!\\|u[0-9a-f]{4})/i.test(value)) fail(`Drinks row ${row}: invalid name encoding`);
-  return value.replace(/\\(\\|u[0-9a-f]{4})/gi,
-    (_match, escaped: string) => escaped === '\\' ? '\\' : String.fromCharCode(parseInt(escaped.slice(1), 16)));
+  let decoded = '';
+  for (let i = 0; i < value.length; i++) {
+    if (value[i] !== '\\') { decoded += value[i]; continue; }
+    if (value[i + 1] === '\\') { decoded += '\\'; i++; continue; }
+    const digits = value.slice(i + 2, i + 6);
+    if (value[i + 1] !== 'u' || !/^[0-9a-f]{4}$/i.test(digits)) fail(`Drinks row ${row}: invalid name encoding`);
+    decoded += String.fromCharCode(parseInt(digits, 16));
+    i += 5;
+  }
+  return decoded;
 }
 function escapeXml(value: string): string {
   if (invalidXmlCharacter.test(value)) fail('Data contains characters unsupported by XML');
