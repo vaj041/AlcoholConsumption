@@ -248,6 +248,10 @@ export default function Calendar() {
   };
 
   const handleSaveEdit = async (entryId: number) => {
+    if (!/^\d+$/.test(editQuantity) || Number(editQuantity) < 1 || Number(editQuantity) > 2147483647) {
+      alert(tr.common.quantityWhole());
+      return;
+    }
     try {
       setIsEditing(true);
       const updatedEntry = await entriesService.update(entryId, {
@@ -290,6 +294,10 @@ export default function Calendar() {
 
   const handleAddEntry = async () => {
     if (!selectedDate || !selectedDrinkId) {
+      return;
+    }
+    if (!/^\d+$/.test(quantity) || Number(quantity) < 1 || Number(quantity) > 2147483647) {
+      alert(tr.common.quantityWhole());
       return;
     }
 
@@ -459,8 +467,8 @@ export default function Calendar() {
                 </label>
                 <input
                   type="number"
-                  min="0.1"
-                  step="0.1"
+                  min="1"
+                  step="1"
                   className="input input-bordered"
                   value={quantity}
                   onChange={(e) => setQuantity(e.target.value)}
@@ -541,8 +549,8 @@ export default function Calendar() {
                         <div className="mt-3 flex items-center gap-2">
                           <input
                             type="number"
-                            min="0.1"
-                            step="0.1"
+                            min="1"
+                            step="1"
                             className="input input-bordered input-sm w-28"
                             value={editQuantity}
                             onChange={(e) => setEditQuantity(e.target.value)}

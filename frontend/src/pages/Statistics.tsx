@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import axios from 'axios';
 import { statsService } from '../services/statsService';
 import Button from '../components/Button';
 import { useDrinksStore } from '../store/drinksStore';
@@ -102,7 +103,10 @@ export default function Statistics() {
       const data = await statsService.getStats(from, to);
       setStats(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : tr.stats.errorLoad());
+      setStats(null);
+      setError(axios.isAxiosError(err) && err.response?.data?.error === 'STATS_OUT_OF_RANGE'
+        ? tr.stats.outOfRange()
+        : err instanceof Error ? err.message : tr.stats.errorLoad());
     } finally {
       setIsLoading(false);
     }
