@@ -156,6 +156,9 @@ export function parseSpreadsheet(buffer: Buffer): TransferData {
     return rows.slice(1).map((r) => {
       const values: Record<string, Cell> = {};
       header.forEach((h, i) => { values[h.value] = r.cells[i]; });
+      if (name === 'Drinks' && (!values.name || (!values.name.type && values.name.value === ''))) {
+        values.name = { type: 'String', value: '' };
+      }
       if (expected.some((h) => !values[h] || !values[h].type || (values[h].value === '' && !(name === 'Drinks' && h === 'name')))) {
         fail(`${name} row ${r.number}: missing value`);
       }

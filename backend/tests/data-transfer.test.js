@@ -185,10 +185,23 @@ test('data transfer validates, isolates and atomically imports SpreadsheetML', a
       userId: legacyUser.id, name: '', volumeMl: -5, alcoholPct: 101,
     } });
     await prisma.entry.create({ data: { userId: legacyUser.id, drinkId: unusualDrink.id, date, quantity: -2 } });
+    const unusualEntry = await prisma.entry.findFirst({ where: { userId: legacyUser.id, drinkId: unusualDrink.id } });
+    assert.equal((await jsonRequest('PUT', `/entries/${unusualEntry.id}`, { date: date.toISOString() })).status, 200);
+    assert.equal((await prisma.entry.findUnique({ where: { id: unusualEntry.id } })).quantity, -2);
     const unusualResponse = await request('/data/export', legacyUser);
     assert.equal(unusualResponse.status, 200);
     const unusualXml = Buffer.from(await unusualResponse.arrayBuffer());
     const unusualData = parseSpreadsheet(unusualXml);
+    const emptyNameCell = '<Cell><Data ss:Type="String"></Data></Cell><Cell><Data ss:Type="Number">-5</Data></Cell>';
+    assert.ok(unusualXml.toString().includes(emptyNameCell));
+    for (const replacement of [
+      '<Cell/><Cell><Data ss:Type="Number">-5</Data></Cell>',
+      '<Cell ss:Index="3"><Data ss:Type="Number">-5</Data></Cell>',
+    ]) {
+      const emptyNameXml = unusualXml.toString().replace(emptyNameCell, replacement);
+      assert.equal(parseSpreadsheet(Buffer.from(emptyNameXml)).drinks.find((item) => item.exportId === unusualDrink.exportId).name, '');
+      assert.equal((await request('/data/import/preview', targetUser, emptyNameXml)).status, 200);
+    }
     assert.deepEqual(
       unusualData.drinks.filter((item) => item.exportId === unusualDrink.exportId).map(({ name, volumeMl, alcoholPct }) => ({ name, volumeMl, alcoholPct })),
       [{ name: '', volumeMl: -5, alcoholPct: 101 }],

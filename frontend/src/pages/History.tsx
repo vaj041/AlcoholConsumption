@@ -46,15 +46,15 @@ export default function History() {
 
   const handleSaveEdit = async () => {
     if (!editingEntry) return;
-    const unchangedLegacyZero = editingEntry.quantity === 0 && editQuantity === '0';
-    if (!unchangedLegacyZero && (!/^\d+$/.test(editQuantity) || Number(editQuantity) < 1 || Number(editQuantity) > 2147483647)) {
+    const unchangedQuantity = editQuantity === String(editingEntry.quantity);
+    if (!unchangedQuantity && (!/^\d+$/.test(editQuantity) || Number(editQuantity) < 1 || Number(editQuantity) > 2147483647)) {
       alert(tr.common.quantityWhole());
       return;
     }
 
     try {
       const updatedEntry = await entriesService.update(editingEntry.id, {
-        ...(unchangedLegacyZero ? {} : { quantity: Number(editQuantity) }),
+        ...(unchangedQuantity ? {} : { quantity: Number(editQuantity) }),
         date: new Date(editDate).toISOString(),
       });
 
@@ -188,7 +188,7 @@ export default function History() {
                   value={editQuantity}
                   onChange={(e) => setEditQuantity(e.target.value)}
                   className="input input-bordered"
-                  min={editingEntry.quantity === 0 ? 0 : 1}
+                  min={Math.min(editingEntry.quantity, 1)}
                   max="100"
                 />
               </div>
