@@ -44,7 +44,9 @@ router.post('/', async (req: Request, res: Response): Promise<void> => {
 
     const drink = await prisma.drink.create({
       data: {
-        ...parsed.data,
+        name: parsed.data.name,
+        volumeMl: parsed.data.volumeMl,
+        alcoholPct: parsed.data.alcoholPct,
         userId: req.userId!,
       },
     });
