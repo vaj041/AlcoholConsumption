@@ -69,24 +69,21 @@ nebo ochrana na urovni platformy.
 
 ## Bezpecnost databaze
 
-Build generuje Prisma Client, ale **nespousti migrace ani seed**. Preview muze
+Build generuje Prisma Client a pri produkcnim deploymentu spousti
+`prisma migrate deploy` po uspesnem buildu. Pri selhani migrace build skonci
+chybou. Preview ani lokalni build migrace nespousti. Preview muze
 pouzivat stejnou databazi jako produkce, pokud jsou tak nastavene Vercel
 environment variables; vytvareni, upravy a mazani v preview by pak menily
 produkcni data. Pro izolovane testovani nastavte samostatnou Preview databazi.
 
-Schema se pri zmene spravuje explicitne pred nasazenim, s overenim databazove
-URL a zalohou:
+Pro migrace se pouziva `DIRECT_DATABASE_URL`, pokud je nastavena; jinak
+`DATABASE_URL`. U Neon pooler adresy se pro migraci pouzije odpovidajici
+prima adresa. Pred nasazenim zkontrolujte cil databaze, zalohu a kompatibilitu
+migraci se stavajici verzi aplikace: migrace probiha pred prepnuti nasazeni
+a pripadny rollback aplikace automaticky nevraci databazove zmeny.
 
-```powershell
-Set-Location backend
-npx prisma migrate deploy
-```
-
-Migrace pro zmenu a obnovu hesla musi byt provedena pred nasazenim noveho
-backendu, jinak prihlasene API pozadavky nebudou fungovat. Pokud Preview a
-Production sdileji databazi, migrace pro Preview zmeni i produkcni databazi;
-nejprve overte cil a zalohu. Stavajici prihlasovaci tokeny zustanou platne,
-dokud jejich uzivatel nezmeni heslo nebo jim nevyprsi platnost.
+Stavajici prihlasovaci tokeny zustanou platne, dokud jejich uzivatel nezmeni
+heslo nebo jim nevyprsi platnost.
 
 Seed admina a vychoziho drinku `npm run ensure:admin` je samostatny prikaz,
 ktery zapisuje do databaze; nespoustejte ho automaticky nad existujici produkci.
