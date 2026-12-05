@@ -1,5 +1,6 @@
 import { SaxesParser, SaxesTagNS } from 'saxes';
 import { z } from 'zod';
+import { parseExactDecimal } from '../utils/decimal';
 
 export const MAX_BYTES = 4 * 1024 * 1024;
 export const MAX_ROWS = 10000;
@@ -43,22 +44,6 @@ const index = (value: string | undefined, previous: number) => {
   if (!Number.isSafeInteger(parsed) || parsed <= previous || parsed > 100000) return fail('Invalid SpreadsheetML index');
   return parsed;
 };
-
-function canonicalDecimal(value: string): string | null {
-  if (value.length > 1024) return null;
-  const match = /^([+-]?)(?:(\d+)(?:\.(\d*))?|\.(\d+))(?:[eE]([+-]?\d+))?$/.exec(value);
-  if (!match) return null;
-  const fraction = match[3] ?? match[4] ?? '';
-  let digits = `${match[2] ?? ''}${fraction}`.replace(/^0+/, '');
-  if (!digits) return '0';
-  const exponent = Number(match[5] ?? '0') - fraction.length;
-  if (!Number.isSafeInteger(exponent)) return null;
-  const withoutTrailingZeros = digits.replace(/0+$/, '');
-  const scale = exponent + digits.length - withoutTrailingZeros.length;
-  if (!Number.isSafeInteger(scale)) return null;
-  digits = withoutTrailingZeros;
-  return `${match[1] === '-' ? '-' : ''}${digits}e${scale}`;
-}
 
 export function parseSpreadsheet(buffer: Buffer): TransferData {
   if (buffer.length > MAX_BYTES) return fail('File exceeds the 4 MB limit');
@@ -181,10 +166,8 @@ export function parseSpreadsheet(buffer: Buffer): TransferData {
       const obj: Record<string, string | number> = {};
       for (const [key, cell] of Object.entries(values)) {
         if (numeric.includes(key)) {
-          const parsedNumber = Number(cell.value);
-          const canonical = canonicalDecimal(cell.value);
-          if (cell.type !== 'Number' || canonical === null || !Number.isFinite(parsedNumber) ||
-              canonical !== canonicalDecimal(String(parsedNumber))) fail(`${name} row ${number}: invalid ${key}`);
+          const parsedNumber = parseExactDecimal(cell.value);
+          if (cell.type !== 'Number' || parsedNumber === null) return fail(`${name} row ${number}: invalid ${key}`);
           obj[key] = parsedNumber;
         } else {
           if (cell.type !== 'String') fail(`${name} row ${number}: invalid ${key}`);

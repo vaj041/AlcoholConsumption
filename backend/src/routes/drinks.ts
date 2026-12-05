@@ -1,12 +1,13 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../prisma/client';
 import { authenticate } from '../middleware/auth';
+import { parseExactDecimal } from '../utils/decimal';
 import { z } from 'zod';
 
 const router = Router();
 const numeric = z.union([
   z.number(),
-  z.string().regex(/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/).transform(Number),
+  z.string().refine((value) => parseExactDecimal(value) !== null).transform(Number),
 ]);
 const drinkSchema = z.object({
   name: z.string().min(1),

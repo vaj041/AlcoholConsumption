@@ -213,11 +213,15 @@ test('data transfer validates, isolates and atomically imports SpreadsheetML', a
     assert.equal(restoredDrink.alcoholPct, 101);
     assert.equal((await prisma.entry.findFirst({ where: { userId: targetUser.id, drinkId: restoredDrink.id } })).quantity, -2);
     for (const bad of [{ name: '', volumeMl: 1, alcoholPct: 5 }, { name: 'Bad', volumeMl: -1, alcoholPct: 5 },
-      { name: 'Bad', volumeMl: 1, alcoholPct: 101 }, { name: 'Bad', volumeMl: '1junk', alcoholPct: 5 }]) {
+      { name: 'Bad', volumeMl: 1, alcoholPct: 101 }, { name: 'Bad', volumeMl: '1junk', alcoholPct: 5 },
+      { name: 'Bad', volumeMl: '1.00000000000000001', alcoholPct: 5 },
+      { name: 'Bad', volumeMl: 1, alcoholPct: '100.000000000000001' },
+      { name: 'Bad', volumeMl: 1, alcoholPct: '-1e-9999' }]) {
       assert.equal((await jsonRequest('POST', '/drinks', bad)).status, 400);
       assert.equal((await jsonRequest('PUT', `/drinks/${legacyDrink.id}`, bad)).status, 400);
     }
     assert.equal((await jsonRequest('POST', '/drinks', { name: 'Valid', volumeMl: '500', alcoholPct: '4.5' })).status, 201);
+    assert.equal((await jsonRequest('PUT', `/drinks/${legacyDrink.id}`, { volumeMl: '5e2', alcoholPct: '0.10' })).status, 200);
     const controlName = 'Legacy\u0001 and literal \\u0001 and C:\\test';
     const controlResponse = await jsonRequest('POST', '/drinks', { name: controlName, volumeMl: 500, alcoholPct: 5 });
     assert.equal(controlResponse.status, 201);
